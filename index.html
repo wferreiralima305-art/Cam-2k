@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Face Overlay Pro</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_detection"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: white;
+    text-align: center;
+  }
+
+  video, canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  button, input {
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+
+  button {
+    background: #00c853;
+    color: white;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #00a844;
+  }
+
+  input {
+    background: white;
+    color: black;
+  }
+</style>
+</head>
+
+<body>
+
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas"></canvas>
+
+<div class="controls">
+  <input type="file" id="upload" accept="image/png, image/jpeg">
+  <button onclick="takePhoto()">📸 Tirar Foto</button>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let faceImg = new Image();
+faceImg.src = ""; // começa vazio
+
+// Upload de imagem (PNG ou JPG)
+document.getElementById("upload").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const url = URL.createObjectURL(file);
+  faceImg.src = url;
+});
+
+// Abrir câmera
+navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } })
+.then(stream => {
+  video.srcObject = stream;
+});
+
+// Detector
+const faceDetection = new FaceDetection({
+  locateFile: (file) => {
+    return `https://cdn.jsdelivr.net/npm/@mediapipe/face_detection/${file}`;
+  }
+});
+
+faceDetection.setOptions({
+  model: 'short',
+  minDetectionConfidence: 0.6
+});
+
+// Renderização
+faceDetection.onResults(results => {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+  if (results.detections.length > 0 && faceImg.src) {
